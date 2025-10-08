@@ -15,5 +15,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignContent: "center",
+    backgroundColor: "#363E47",
   },
 });

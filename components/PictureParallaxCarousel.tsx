@@ -1,15 +1,17 @@
 import type { ParallaxItemType } from "@/app/pictures.mock";
+import { Limelight_400Regular, useFonts } from "@expo-google-fonts/limelight";
 import React from "react";
 import { Dimensions, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
+  measure,
   SharedValue,
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
-import { IconSymbol } from "./ui/icon-symbol.ios";
 
 const { width } = Dimensions.get("window");
 const _itemWidth = width * 0.7;
@@ -28,6 +30,7 @@ function ParallaxItem({
 }) {
   const scaleFactor = 0.25;
   const _translateX = _itemFullSize * scaleFactor;
+  const ref = useAnimatedRef<Text>();
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
@@ -45,6 +48,40 @@ function ParallaxItem({
       ],
     };
   });
+
+  const textAnimatedStyle = useAnimatedStyle(() => {
+    if (!_WORKLET) {
+      return {};
+    }
+
+    const textMeasurement = measure(ref);
+    const textSize = textMeasurement?.width ?? 72; //default size;
+    return {
+      transform: [
+        {
+          rotate: "-90deg",
+        },
+        {
+          translateY: `${interpolate(
+            scrollX.value,
+            [index - 1, index, index + 1],
+            [100, 0, -100]
+          )}%`,
+        },
+
+        // //older version of reanimated does not support percentage values
+        // {
+        //   translateY: `${interpolate(
+        //     scrollX.value,
+        //     [index - 1, index, index + 1],
+        //     [textSize, 0, -textSize],
+        //     Extrapolation.CLAMP
+        //   )}%`,
+        // },
+      ],
+    };
+  });
+
   return (
     <View
       style={{
@@ -60,13 +97,44 @@ function ParallaxItem({
         source={{ uri: item.image }}
         style={[StyleSheet.absoluteFillObject, { opacity: 0.6 }, animatedStyle]}
       />
-      <View style={styles.titleContainer}>
+      {/* <View style={styles.titleContainer}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={2} ellipsizeMode="tail">
             {item.title}
           </Text>
         </View>
         <IconSymbol name="camera" size={23} color="#fff" />
+      </View> */}
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: _itemHeight,
+        }}
+      >
+        <Animated.View
+          style={[
+            {
+              top: _itemHeight,
+              transformOrigin: "0% 0%",
+              paddingHorizontal: _spacing,
+              alignItems: "center",
+              justifyContent: "center",
+            },
+            textAnimatedStyle,
+          ]}
+        >
+          <Text
+            ref={ref}
+            style={[styles.title, styles.customFont]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            adjustsFontSizeToFit
+          >
+            {item.title}
+          </Text>
+        </Animated.View>
       </View>
     </View>
   );
@@ -81,27 +149,34 @@ export default function PictureParallaxCarousel({
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollX.value = event.contentOffset.x / _itemFullSize; //böldük çünkü sonuç olarak bize 1 2 3  gibi index lazım
   });
+  let [fontsLoaded] = useFonts({
+    Limelight_400Regular,
+  });
+
+  if (!fontsLoaded) {
+    return <Text>Font is loading...</Text>;
+  }
+
   return (
-    <View>
-      <Animated.FlatList
-        data={data}
-        keyExtractor={(item) => item.key}
-        horizontal
-        contentContainerStyle={{
-          paddingHorizontal: (width - _itemWidth) / 2,
-          gap: _spacing,
-        }}
-        showsHorizontalScrollIndicator={false}
-        renderItem={({ item, index }) => (
-          <ParallaxItem item={item} index={index} scrollX={scrollX} />
-        )}
-        snapToInterval={_itemFullSize}
-        decelerationRate="fast"
-        //onScroll
-        onScroll={onScroll}
-        scrollEventThrottle={1000 / 60} // 60 fps
-      />
-    </View>
+    <Animated.FlatList
+      data={data}
+      keyExtractor={(item) => item.key}
+      style={{ flexGrow: 0 }}
+      horizontal
+      contentContainerStyle={{
+        paddingHorizontal: (width - _itemWidth) / 2,
+        gap: _spacing,
+      }}
+      showsHorizontalScrollIndicator={false}
+      renderItem={({ item, index }) => (
+        <ParallaxItem item={item} index={index} scrollX={scrollX} />
+      )}
+      snapToInterval={_itemFullSize}
+      decelerationRate="fast"
+      //onScroll
+      onScroll={onScroll}
+      scrollEventThrottle={1000 / 60} // 60 fps
+    />
   );
 }
 
@@ -112,8 +187,12 @@ const styles = StyleSheet.create({
   },
   title: {
     color: "#fff",
-    fontSize: 20,
+    fontSize: 60,
     fontWeight: "600",
     flexShrink: 1,
+    textTransform: "uppercase",
+  },
+  customFont: {
+    fontFamily: "Limelight_400Regular",
   },
 });
