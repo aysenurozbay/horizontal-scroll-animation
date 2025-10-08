@@ -1,5 +1,6 @@
 import type { ParallaxItemType } from "@/app/pictures.mock";
 import { Limelight_400Regular, useFonts } from "@expo-google-fonts/limelight";
+import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { Dimensions, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -12,6 +13,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import { IconSymbol } from "./ui/icon-symbol";
 
 const { width } = Dimensions.get("window");
 const _itemWidth = width * 0.7;
@@ -59,19 +61,16 @@ function ParallaxItem({
     return {
       transform: [
         {
-          rotate: "-90deg",
-        },
-        {
-          translateY: `${interpolate(
+          translateX: `${interpolate(
             scrollX.value,
             [index - 1, index, index + 1],
             [100, 0, -100]
           )}%`,
         },
 
-        // //older version of reanimated does not support percentage values
+        //older version of reanimated does not support percentage values
         // {
-        //   translateY: `${interpolate(
+        //   translate: `${interpolate(
         //     scrollX.value,
         //     [index - 1, index, index + 1],
         //     [textSize, 0, -textSize],
@@ -95,7 +94,7 @@ function ParallaxItem({
     >
       <Animated.Image
         source={{ uri: item.image }}
-        style={[StyleSheet.absoluteFillObject, { opacity: 0.6 }, animatedStyle]}
+        style={[StyleSheet.absoluteFillObject, { opacity: 1 }, animatedStyle]}
       />
       {/* <View style={styles.titleContainer}>
         <View style={{ flex: 1 }}>
@@ -105,24 +104,46 @@ function ParallaxItem({
         </View>
         <IconSymbol name="camera" size={23} color="#fff" />
       </View> */}
-      <View
+      <LinearGradient
+        colors={["rgba(0,0,0,.8)", "#00000000"]}
+        start={[0, 0.5]}
+        end={[1, 0.5]}
         style={{
           position: "absolute",
           left: 0,
+          right: 0,
           top: 0,
-          width: _itemHeight,
+          bottom: 0,
+          width: _itemWidth,
         }}
-      >
+      />
+      <Animated.View style={[StyleSheet.absoluteFillObject, textAnimatedStyle]}>
+        <IconSymbol
+          name="camera"
+          size={23}
+          color="#fff"
+          style={{
+            position: "absolute",
+            right: 0,
+            margin: _spacing,
+          }}
+        />
+
         <Animated.View
           style={[
             {
+              width: _itemHeight,
               top: _itemHeight,
               transformOrigin: "0% 0%",
               paddingHorizontal: _spacing,
               alignItems: "center",
               justifyContent: "center",
+              transform: [
+                {
+                  rotate: "-90deg",
+                },
+              ],
             },
-            textAnimatedStyle,
           ]}
         >
           <Text
@@ -135,7 +156,7 @@ function ParallaxItem({
             {item.title}
           </Text>
         </Animated.View>
-      </View>
+      </Animated.View>
     </View>
   );
 }
